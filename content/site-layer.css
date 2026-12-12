@@ -140,6 +140,11 @@ html.ozon-site-dark .ozon-clean-surface {
 html.ozon-site-dark .ozon-clean-dim {
   color: #e8eaed !important;
 }
+/* Синие ссылки и активная вкладка сортировки: #005BFF на тёмном даёт ≈3,4:1,
+   ниже AA. Класс ставит JS для синего текста с контрастом 3–4,5. */
+html.ozon-site-dark .ozon-clean-blue {
+  color: #7aa7ff !important;
+}
 /* Светлый текст на мелкой светлой цветной плашке, которую не перекрашиваем:
    возвращаем тёмный цвет, иначе он сливается с подложкой. */
 html.ozon-site-dark .ozon-clean-ink {

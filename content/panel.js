@@ -115,8 +115,42 @@
     return panel.classList.contains('collapsed') ? 0 : panelWidth() + 10;
   }
 
+  // Кнопки галереи, сдвинутые на прошлом проходе.
+  let galleryShifted = [];
+
   function shiftOzonButtons() {
+    // Снимаем сдвиг, поставленный на прошлом проходе: иначе он останется
+    // после закрытия галереи или сворачивания панели.
+    galleryShifted.forEach(function(el) {
+      el.style.removeProperty('right');
+      delete el.dataset.ozonStatsOrigRight;
+    });
+    galleryShifted = [];
+
     const shift = getOzonShift();
+    const collapsedNow = panel.classList.contains('collapsed');
+    // Стрелки листания и крестик галереи: у Ozon у них нет ни aria-label, ни
+    // стабильных классов (классы хэшированы), а стрелка — absolute внутри
+    // полноэкранного оверлея. Ищем кнопки оверлея, чей правый край уходит под
+    // панель, и сдвигаем по геометрии. wasCollapsedBeforeGallery не null
+    // только пока галерея открыта — без неё оверлей не ищем.
+    if (!collapsedNow && wasCollapsedBeforeGallery !== null) {
+      const overlay = findGalleryOverlay();
+      if (overlay) {
+        overlay.querySelectorAll('button').forEach(function(el) {
+          if (el.dataset.ozonStatsOrigRight !== undefined) return;
+          const style = window.getComputedStyle(el);
+          if (style.position !== 'fixed' && style.position !== 'absolute') return;
+          const rect = el.getBoundingClientRect();
+          if (rect.width < 8 || rect.height < 8) return;
+          if (rect.right < window.innerWidth - shift) return;
+          const base = parseInt(style.right) || 0;
+          el.dataset.ozonStatsOrigRight = String(base);
+          el.style.setProperty('right', (base + shift) + 'px', 'important');
+          galleryShifted.push(el);
+        });
+      }
+    }
     // Селекторы для кнопок Ozon: закрыть фото/модалку, прокрутка вверх
     const selectors = [
       // Кнопка закрытия галереи/фото
@@ -159,8 +193,9 @@
   // ===== Авто-сворачивание при просмотре картинок =====
   let wasCollapsedBeforeGallery = null; // null = галерея не открыта
 
-  function isGalleryOpen() {
-    // Способ 1: Ищем любой fixed div, покрывающий экран, с картинкой внутри
+  // Полноэкранный fixed-оверлей с картинкой — галерея фото. Возвращает сам
+  // элемент: он же нужен сдвигу кнопок, у которых нет стабильных селекторов.
+  function findGalleryOverlay() {
     const allFixed = document.querySelectorAll('div[style], div[class]');
     for (const el of allFixed) {
       // Пропускаем нашу панель
@@ -176,14 +211,15 @@
       // Элемент занимает большую часть экрана и имеет высокий z-index
       if (w > window.innerWidth * 0.7 && h > window.innerHeight * 0.7 && z > 100) {
         // Проверяем есть ли внутри картинка
-        const imgs = el.querySelectorAll('img');
-        if (imgs.length > 0) {
-          return true;
-        }
+        if (el.querySelector('img')) return el;
       }
     }
+    return null;
+  }
 
-    // Способ 2: body overflow:hidden часто ставится при открытии модалки
+  function isGalleryOpen() {
+    // Способ 1: полноэкранный fixed-оверлей с картинкой
+    if (findGalleryOverlay()) return true;
     const bodyStyle = window.getComputedStyle(document.body);
     if (bodyStyle.overflow === 'hidden' || bodyStyle.overflowY === 'hidden') {
       // Проверяем что есть полноэкранный элемент поверх

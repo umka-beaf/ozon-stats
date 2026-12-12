@@ -11,6 +11,15 @@
     return new Intl.NumberFormat('ru-RU').format(value) + ' ₽';
   }
 
+  // «1 685,91 ₽» → 1685.91: запятая — десятичный разделитель, пробелы — разделители тысяч
+  function parsePrice(text) {
+    if (typeof text === 'number') return text;
+    if (!text) return 0;
+    const s = String(text).replace(/\s/g, '').replace(',', '.');
+    const m = s.match(/[\d]+(?:\.[\d]+)?/);
+    return m ? parseFloat(m[0]) : 0;
+  }
+
   // Разбор русской даты вида «12 сентября» → Date (год берём текущий/следующий)
   const RU_MONTHS = {
     'январ': 1, 'феврал': 2, 'март': 3, 'апрел': 4, 'ма': 5, 'июн': 6, 'июл': 7,
@@ -57,6 +66,7 @@
   }
 
   window.__ozonStats.formatMoney = formatMoney;
+  window.__ozonStats.parsePrice = parsePrice;
   window.__ozonStats.parseRuDeadline = parseRuDeadline;
   window.__ozonStats.groupOrdersByNumber = groupOrdersByNumber;
 })();

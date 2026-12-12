@@ -7,7 +7,7 @@
 (function() {
   if (!window.__ozonStats || !window.__ozonStats.currentInjectionOk) return;
 
-  const { formatMoney, parseRuDeadline, groupOrdersByNumber } = window.__ozonStats;
+  const { formatMoney, parsePrice, parseRuDeadline, groupOrdersByNumber } = window.__ozonStats;
 
   function statusClass(status) {
     const s = (status || '').toLowerCase();
@@ -462,8 +462,7 @@
                 let prodPrice = 0;
                 const priceArr = (prod.price && prod.price.price) || [];
                 if (priceArr.length > 0) {
-                  const priceText = priceArr[0].text || '';
-                  prodPrice = parseInt(String(priceText).replace(/\D/g, '')) || 0;
+                  prodPrice = parsePrice(priceArr[0].text);
                 }
 
                 // Изображение - проверяем разные пути
@@ -627,9 +626,9 @@
                 // Цена
                 let itemPrice = 0;
                 if (item.price && item.price.price && item.price.price[0]) {
-                  itemPrice = parseInt(String(item.price.price[0].text).replace(/\D/g, '')) || 0;
+                  itemPrice = parsePrice(item.price.price[0].text);
                 } else if (item.finalPrice) {
-                  itemPrice = parseInt(String(item.finalPrice).replace(/\D/g, '')) || 0;
+                  itemPrice = parsePrice(item.finalPrice);
                 }
 
                 updatedProducts.push({ title: itemTitle || 'Товар', image: itemImage, price: itemPrice, url: productUrlOf(item) });

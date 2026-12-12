@@ -335,8 +335,8 @@
     checkedSurfaces = new WeakSet();
     checkedText = new WeakMap();
     checkedIcons = new WeakMap();
-    document.querySelectorAll('.ozon-clean-dim, .ozon-clean-ink').forEach(function(el) {
-      el.classList.remove('ozon-clean-dim', 'ozon-clean-ink');
+    document.querySelectorAll('.ozon-clean-dim, .ozon-clean-ink, .ozon-clean-blue').forEach(function(el) {
+      el.classList.remove('ozon-clean-dim', 'ozon-clean-ink', 'ozon-clean-blue');
     });
     document.querySelectorAll('.ozon-clean-icon').forEach(function(el) {
       el.classList.remove('ozon-clean-icon');
@@ -443,10 +443,14 @@
       if (lastCheck && Date.now() - lastCheck < 2000) return;
       // Значок + текст прямой нодой (пункты меню шапки): контейнер с картинкой
       // внутри тоже несёт текст, и пропускать его нельзя — над ним нет другой
-      // пометки. Пропускаем только контейнеры с текстовыми потомками-элементами.
+      // пометки. Пропускаем только контейнеры, у которых текст лежит в детях-
+      // элементах. Пустая обёртка значка (вкладка сортировки отзывов: текст
+      // прямой нодой, рядом div с svg) текстом не считается — иначе такой узел
+      // выпадал из прохода и оставался тёмным на тёмном.
       const hasTextChild = Array.prototype.some.call(el.children, function(c) {
         // У SVG-узлов tagName в HTML-документе в нижнем регистре.
-        return ['SVG', 'IMG', 'PICTURE', 'CANVAS', 'VIDEO'].indexOf(c.tagName.toUpperCase()) < 0;
+        if (['SVG', 'IMG', 'PICTURE', 'CANVAS', 'VIDEO'].indexOf(c.tagName.toUpperCase()) >= 0) return false;
+        return (c.textContent || '').trim().length > 0;
       });
       if (hasTextChild || el.classList.contains('ozon-clean-dim')) return;
       const text = (el.textContent || '').trim();
@@ -467,7 +471,16 @@
       // Ozon, и осветлить его сильнее белого некуда. Обратный случай —
       // светлый текст на светлой цветной плашке, которую нельзя перекрасить
       // (слишком мелкая): там текст возвращаем к тёмному.
-      if (ratio >= 3) return;
+      if (ratio >= 4.5) return;
+      // Синий текст (ссылки, активная вкладка сортировки) на тёмной подложке
+      // даёт ≈3,4:1 — ниже AA, хотя на белом тот же синий проходит. Осветляем
+      // его, сохраняя оттенок; остальные цвета на 3–4,5 не трогаем.
+      if (ratio >= 3) {
+        if (l2 < 0.2 && color.b - color.r > 60 && color.b - color.g > 20) {
+          el.classList.add('ozon-clean-blue');
+        }
+        return;
+      }
       if (l2 < 0.2) el.classList.add('ozon-clean-dim');
       else if (l2 > 0.62) el.classList.add('ozon-clean-ink');
     });

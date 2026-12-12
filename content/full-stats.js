@@ -8,7 +8,7 @@
 (function() {
   if (!window.__ozonStats || !window.__ozonStats.currentInjectionOk) return;
 
-  const { formatMoney, renderStatsResult, loadData } = window.__ozonStats;
+  const { formatMoney, parsePrice, renderStatsResult, loadData } = window.__ozonStats;
 
   // Функция сбора полной статистики
   async function loadFullStats() {
@@ -86,15 +86,6 @@
     }
 
     try {
-      // --- Утилиты ---
-      function parsePrice(text) {
-        if (typeof text === 'number') return text;
-        if (!text) return 0;
-        var s = String(text).replace(/\s/g, '').replace(',', '.');
-        var m = s.match(/([\d]+(?:\.[\d]+)?)/);
-        return m ? parseFloat(m[1]) : 0;
-      }
-
       var MONTHS_RU = {
         'январ': 1, 'феврал': 2, 'март': 3, 'марта': 3,
         'апрел': 4, 'ма': 5, 'мая': 5, 'июн': 6, 'июл': 7,
@@ -208,7 +199,7 @@
         if (totalPrice <= 0 && rb) {
           try {
             var rbStr = JSON.stringify(rb);
-            var priceMatches = rbStr.match(/(\d[\d\s\u00a0\u202f]*)[\s\u00a0\u202f]*₽/g);
+            var priceMatches = rbStr.match(/(\d[\d\s\u00a0\u202f]*(?:,\d{1,2})?)[\s\u00a0\u202f]*₽/g);
             if (priceMatches) {
               for (var pm = 0; pm < priceMatches.length; pm++) {
                 var v = parsePrice(priceMatches[pm]);
